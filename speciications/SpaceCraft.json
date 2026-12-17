@@ -1,0 +1,169 @@
+{
+    "openapi": "3.0.3",
+    "info":
+    {
+        "title": "Spacecraft Telemetry & Command API",
+        "version": "1.1.99",
+        "description": "hello world"
+    },
+    "servers":
+    [
+        {
+            "url": "https://example.com",
+            "description": "Mission Control Server"
+        }
+    ],
+    "paths":
+    {
+        "/spacecraft":
+        {
+            "get":
+            {
+                "summary": "List active spacecraft",
+                "operationId": "listSpacecraft",
+                "responses":
+                {
+                    "200":
+                    {
+                        "description": "A JSON array of spacecraft objects",
+                        "content":
+                        {
+                            "application/json":
+                            {
+                                "schema":
+                                {
+                                    "type": "array",
+                                    "items":
+                                    {
+                                        "$ref": "#/components/schemas/Spacecraft"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/spacecraft/{spacecraftId}/telemetry":
+        {
+            "get":
+            {
+                "summary": "Get latest spacecraft telemetry",
+                "operationId": "getTelemetry",
+                "parameters":
+                [
+                    {
+                        "name": "spacecraftId",
+                        "in": "path",
+                        "required": true,
+                        "schema":
+                        {
+                            "type": "string"
+                        },
+                        "example": "SC-01"
+                    }
+                ],
+                "responses":
+                {
+                    "200":
+                    {
+                        "description": "Current telemetry readings",
+                        "content":
+                        {
+                            "application/json":
+                            {
+                                "schema":
+                                {
+                                    "$ref": "#/components/schemas/Telemetry"
+                                }
+                            }
+                        }
+                    },
+                    "404":
+                    {
+                        "description": "Spacecraft not found"
+                    }
+                }
+            }
+        }
+    },
+    "components":
+    {
+        "schemas":
+        {
+            "Spacecraft":
+            {
+                "type": "object",
+                "required":
+                [
+                    "id",
+                    "name",
+                    "status"
+                ],
+                "properties":
+                {
+                    "id":
+                    {
+                        "type": "string",
+                        "example": "SC-01"
+                    },
+                    "name":
+                    {
+                        "type": "string",
+                        "example": "Europa Clipper"
+                    },
+                    "status":
+                    {
+                        "type": "string",
+                        "enum":
+                        [
+                            "nominal",
+                            "safe_mode",
+                            "standby",
+                            "decommissioned"
+                        ],
+                        "example": "nominal"
+                    },
+                    "launchDate":
+                    {
+                        "type": "string",
+                        "format": "date",
+                        "example": "2024-10-14"
+                    }
+                }
+            },
+            "Telemetry":
+            {
+                "type": "object",
+                "properties":
+                {
+                    "timestamp":
+                    {
+                        "type": "string",
+                        "format": "date-time",
+                        "example": "2026-12-10T15:27:00Z"
+                    },
+                    "altitudeKm":
+                    {
+                        "type": "number",
+                        "format": "float",
+                        "example": 408.5
+                    },
+                    "velocityKmS":
+                    {
+                        "type": "number",
+                        "format": "float",
+                        "example": 7.66
+                    },
+                    "batteryPercent":
+                    {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 100,
+                        "example": 94
+                    }
+                }
+            }
+        }
+    }
+}
