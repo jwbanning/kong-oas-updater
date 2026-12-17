@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - specification/SpaceCraft.json
+      - specifications/SpaceCraft.json
   workflow_dispatch:
     inputs:
       version:
@@ -23,7 +23,7 @@ permissions:
 env:
   REGION: us   # change if your Konnect org is in another region
   API_ID: 791da2ae-d0a7-4e65-83c5-d7dd246b0da7
-  SPEC_FILE: specification/SpaceCraft.json
+  SPEC_FILE: specifications/SpaceCraft.json
 
 jobs:
   publish-spec:
