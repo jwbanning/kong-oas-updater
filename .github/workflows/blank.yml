@@ -1,0 +1,86 @@
+name: Publish Konnect API spec version
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - specification/SpaceCraft.json
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version label to publish (e.g. 1.1.5). Leave blank to use info.version from the spec file."
+        required: false
+        type: string
+      make_current:
+        description: "Make this the current version"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  REGION: us   # change if your Konnect org is in another region
+  API_ID: 791da2ae-d0a7-4e65-83c5-d7dd246b0da7
+  SPEC_FILE: specification/SpaceCraft.json
+
+jobs:
+  publish-spec:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Create new API version in Konnect
+        env:
+          KONNECT_PAT: ${{ secrets.KONNECT_PAT }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+
+          VERSION="${INPUT_VERSION:-$(jq -r '.info.version' "$SPEC_FILE")}"
+          echo "Publishing version: $VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+          # Konnect requires info.version in the spec to match the version label
+          jq --arg v "$VERSION" '.info.version = $v' "$SPEC_FILE" > spec-upload.json
+
+          jq -n --rawfile spec spec-upload.json --arg v "$VERSION" \
+            '{version: $v, spec: {content: $spec}}' > payload.json
+
+          STATUS=$(curl -s -o response.json -w "%{http_code}" -X POST \
+            "https://$REGION.api.konghq.com/v3/apis/$API_ID/versions" \
+            -H "Authorization: Bearer $KONNECT_PAT" \
+            -H "Content-Type: application/json" \
+            -d @payload.json)
+
+          echo "HTTP $STATUS"
+          jq . response.json || cat response.json
+
+          if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 300 ]; then
+            echo "::error::Konnect publish failed with HTTP $STATUS"
+            exit 1
+          fi
+
+      - name: Make this the current version
+        if: ${{ inputs.make_current }}
+        env:
+          KONNECT_PAT: ${{ secrets.KONNECT_PAT }}
+        run: |
+          set -euo pipefail
+          echo "Setting current version to: $VERSION"
+
+          STATUS=$(curl -s -o response-current.json -w "%{http_code}" -X PATCH \
+            "https://$REGION.api.konghq.com/v3/apis/$API_ID" \
+            -H "Authorization: Bearer $KONNECT_PAT" \
+            -H "Content-Type: application/json" \
+            -d "$(jq -n --arg v "$VERSION" '{version: $v}')")
+
+          echo "HTTP $STATUS"
+          jq . response-current.json || cat response-current.json
+
+          if [ "$STATUS" -lt 200 ] || [ "$STATUS" -ge 300 ]; then
+            echo "::error::Setting current version failed with HTTP $STATUS"
+            exit 1
+          fi
